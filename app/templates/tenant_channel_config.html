@@ -1,0 +1,178 @@
+{% extends "tenant_portal_base.html" %}
+{% set active_page = "integrations" %}
+
+{% block title %}{{ meta.name }} — Channel Config{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="max-width: 640px;">
+  <div class="mb-4">
+    <a href="/{{ slug }}/integrations/" class="btn btn-outline-secondary btn-sm">
+      <i class="fa fa-arrow-left"></i> Back to Integrations
+    </a>
+    <h5 class="d-inline ml-3">
+      Connect {{ meta.name }}
+    </h5>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} py-2">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="card shadow-sm">
+    <!-- Channel header -->
+    <div class="card-header d-flex align-items-center"
+         style="background: {{ meta.color }}; color:#fff;">
+      <div style="width:42px;height:42px;border-radius:8px;background:rgba(255,255,255,0.2);
+                  display:flex;align-items:center;justify-content:center;
+                  font-weight:800;font-size:0.9rem;margin-right:14px;">
+        {{ meta.icon_text }}
+      </div>
+      <div>
+        <strong class="d-block" style="font-size:1.1rem;">{{ meta.name }}</strong>
+        <small style="opacity:.85;">{{ meta.category | title }} integration</small>
+      </div>
+      <div class="ml-auto">
+        {% if config and config.is_enabled %}
+          <span class="badge badge-light text-success"><i class="fa fa-check-circle"></i> Connected</span>
+        {% elif config %}
+          <span class="badge badge-light text-warning"><i class="fa fa-pause-circle"></i> Saved / Paused</span>
+        {% else %}
+          <span class="badge badge-light text-secondary">Not connected</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card-body">
+      <p class="text-muted mb-4" style="font-size:0.9rem;">
+        <i class="fa fa-info-circle"></i> {{ meta.description }}
+      </p>
+
+      <form method="POST">
+        <!-- Enable toggle -->
+        <div class="form-group mb-4">
+          <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input" id="is_enabled"
+                   name="is_enabled" value="1"
+                   {% if config and config.is_enabled %}checked{% endif %}/>
+            <label class="custom-control-label" for="is_enabled">
+              <strong>Enable {{ meta.name }} integration</strong>
+              <small class="text-muted d-block">
+                When enabled, orders from {{ meta.name }} will be synced automatically.
+              </small>
+            </label>
+          </div>
+        </div>
+
+        <hr class="mb-4"/>
+        <p class="mb-3"><strong><i class="fa fa-link"></i> Connection Settings</strong></p>
+
+        <!-- Dynamic fields from catalog -->
+        {% for field in meta.fields %}
+        <div class="form-group">
+          <label>
+            {{ field.label }}
+            {% if field.required %}<span class="text-danger">*</span>{% endif %}
+          </label>
+
+          {% if field.type == "select" %}
+            <select name="{{ field.key }}" class="form-control">
+              {% for opt in field.options %}
+              {% set cur_val = config | attr(field.key) if config else None %}
+              <option value="{{ opt }}"
+                {% if cur_val == opt %}selected
+                {% elif not cur_val and opt == field.placeholder %}selected{% endif %}>
+                {{ opt }}
+              </option>
+              {% endfor %}
+            </select>
+
+          {% elif field.type == "password" %}
+            {% set cur_val = config | attr(field.key) if config else None %}
+            <div class="input-group">
+              <input type="password" name="{{ field.key }}"
+                     id="field_{{ field.key }}"
+                     class="form-control"
+                     placeholder="{% if cur_val %}Leave blank to keep existing{% else %}{{ field.placeholder }}{% endif %}"
+                     {% if field.required and not cur_val %}required{% endif %}/>
+              <div class="input-group-append">
+                <button type="button" class="btn btn-outline-secondary"
+                        onclick="toggleField('field_{{ field.key }}', this)">
+                  <i class="fa fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            {% if cur_val %}
+              <small class="text-success"><i class="fa fa-lock"></i> Secret saved — leave blank to keep.</small>
+            {% endif %}
+
+          {% else %}
+            {% set cur_val = config | attr(field.key) if config else None %}
+            <input type="text" name="{{ field.key }}"
+                   class="form-control"
+                   value="{{ cur_val or '' }}"
+                   placeholder="{{ field.placeholder }}"
+                   {% if field.required %}required{% endif %}/>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        {% if config and config.last_synced_at %}
+        <div class="alert alert-light py-2 mt-3" style="font-size:0.82rem;">
+          <i class="fa fa-clock-o text-success"></i>
+          Last synced: <strong>{{ config.last_synced_at.strftime('%d %b %Y %H:%M') }}</strong>
+        </div>
+        {% endif %}
+
+        <hr/>
+        <button type="submit" class="btn btn-primary">
+          <i class="fa fa-save"></i> Save Integration
+        </button>
+        <a href="/{{ slug }}/integrations/" class="btn btn-outline-secondary ml-2">Cancel</a>
+      </form>
+    </div>
+  </div>
+
+  <!-- Help card -->
+  <div class="card mt-3 border-0 bg-light">
+    <div class="card-body py-3">
+      <strong class="d-block mb-1" style="font-size:0.85rem;">
+        <i class="fa fa-question-circle text-primary"></i> Where to find these credentials?
+      </strong>
+      <ul class="mb-0 text-muted" style="font-size:0.82rem; padding-left:18px;">
+        {% if channel_key == "amazon" %}
+          <li>Go to <strong>Seller Central → Apps & Services → Develop Apps</strong></li>
+          <li>Create an SP-API application and copy the Client ID and Client Secret</li>
+          <li>Your Seller ID is in <strong>Settings → Account Info</strong></li>
+        {% elif channel_key == "flipkart" %}
+          <li>Go to <strong>Flipkart Seller Hub → Developer → API</strong></li>
+          <li>Create an app to get App ID and App Secret</li>
+        {% elif channel_key == "shopify" %}
+          <li>Go to <strong>Shopify Admin → Settings → Apps → Develop apps</strong></li>
+          <li>Create a private app and copy the Admin API Access Token</li>
+        {% elif channel_key == "woocommerce" %}
+          <li>Go to <strong>WooCommerce → Settings → Advanced → REST API</strong></li>
+          <li>Generate a key pair (Consumer Key + Consumer Secret)</li>
+        {% else %}
+          <li>Log in to your {{ meta.name }} seller/supplier portal</li>
+          <li>Navigate to API or Developer settings to generate credentials</li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function toggleField(id, btn) {
+  var f = document.getElementById(id);
+  if (f.type === 'password') {
+    f.type = 'text'; btn.querySelector('i').className = 'fa fa-eye-slash';
+  } else {
+    f.type = 'password'; btn.querySelector('i').className = 'fa fa-eye';
+  }
+}
+</script>
+{% endblock %}

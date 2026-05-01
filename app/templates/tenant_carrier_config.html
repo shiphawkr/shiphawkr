@@ -1,0 +1,139 @@
+{% extends "tenant_portal_base.html" %}
+{% set active_page = "integrations" %}
+
+{% block title %}{{ carrier.name }} — Courier Config{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="max-width: 640px;">
+  <div class="mb-4">
+    <a href="/{{ slug }}/integrations/" class="btn btn-outline-secondary btn-sm">
+      <i class="fa fa-arrow-left"></i> Back to Integrations
+    </a>
+    <h5 class="d-inline ml-3">
+      <i class="fa fa-truck"></i> {{ carrier.name }} — Configuration
+    </h5>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} py-2">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="card shadow-sm">
+    <!-- Carrier header bar -->
+    <div class="card-header" style="background: linear-gradient(135deg,#455a64,#263238); color:#fff;">
+      <div class="d-flex align-items-center">
+        <i class="fa fa-truck fa-2x mr-3"></i>
+        <div>
+          <strong class="d-block" style="font-size:1.1rem;">{{ carrier.name }}</strong>
+          <small style="opacity:.8;">Code: {{ carrier.code }}</small>
+        </div>
+        <div class="ml-auto">
+          {% if config and config.is_enabled %}
+            <span class="badge badge-success"><i class="fa fa-check-circle"></i> Active</span>
+          {% else %}
+            <span class="badge badge-secondary">Inactive</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body">
+      {% if carrier.tracking_url_template %}
+      <div class="alert alert-light py-2 mb-4" style="font-size:0.82rem;">
+        <i class="fa fa-link text-primary"></i>
+        <strong>Tracking URL:</strong>
+        <span class="text-muted">{{ carrier.tracking_url_template }}</span>
+      </div>
+      {% endif %}
+
+      <form method="POST">
+        <!-- Enable toggle -->
+        <div class="form-group mb-4">
+          <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input" id="is_enabled"
+                   name="is_enabled" value="1"
+                   {% if config and config.is_enabled %}checked{% endif %}/>
+            <label class="custom-control-label" for="is_enabled">
+              <strong>Enable {{ carrier.name }} for this store</strong>
+              <small class="text-muted d-block">
+                When enabled, this carrier will be available for shipment booking.
+              </small>
+            </label>
+          </div>
+        </div>
+
+        <hr class="mb-4"/>
+        <p class="text-muted mb-3"><strong><i class="fa fa-key"></i> API Credentials</strong>
+          <small class="ml-2">(stored securely; secrets shown masked)</small>
+        </p>
+
+        <!-- API Key -->
+        <div class="form-group">
+          <label>{{ labels.api_key }}</label>
+          <input type="text" name="api_key" class="form-control"
+                 value="{{ config.api_key if config and config.api_key else '' }}"
+                 placeholder="Enter {{ labels.api_key }}"/>
+        </div>
+
+        <!-- API Secret -->
+        <div class="form-group">
+          <label>{{ labels.api_secret }}</label>
+          <div class="input-group">
+            <input type="password" name="api_secret" id="api_secret" class="form-control"
+                   value="{{ config.api_secret if config and config.api_secret else '' }}"
+                   placeholder="Leave blank to keep existing"/>
+            <div class="input-group-append">
+              <button type="button" class="btn btn-outline-secondary"
+                      onclick="toggleSecret()">
+                <i class="fa fa-eye" id="secretIcon"></i>
+              </button>
+            </div>
+          </div>
+          {% if config and config.api_secret %}
+          <small class="text-success"><i class="fa fa-lock"></i> Secret already saved — leave blank to keep.</small>
+          {% endif %}
+        </div>
+
+        <!-- Account Code -->
+        <div class="form-group">
+          <label>{{ labels.account_code }}</label>
+          <input type="text" name="account_code" class="form-control"
+                 value="{{ config.account_code if config and config.account_code else '' }}"
+                 placeholder="Enter {{ labels.account_code }}"/>
+        </div>
+
+        <!-- Pickup Location -->
+        <div class="form-group">
+          <label>{{ labels.pickup_location }}</label>
+          <input type="text" name="pickup_location" class="form-control"
+                 value="{{ config.pickup_location if config and config.pickup_location else '' }}"
+                 placeholder="e.g. Warehouse A, Mumbai — 400001"/>
+          <small class="text-muted">Default pickup address used when creating shipments.</small>
+        </div>
+
+        <hr/>
+        <button type="submit" class="btn btn-primary">
+          <i class="fa fa-save"></i> Save Configuration
+        </button>
+        <a href="/{{ slug }}/integrations/" class="btn btn-outline-secondary ml-2">Cancel</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function toggleSecret() {
+  var field = document.getElementById('api_secret');
+  var icon  = document.getElementById('secretIcon');
+  if (field.type === 'password') {
+    field.type = 'text'; icon.className = 'fa fa-eye-slash';
+  } else {
+    field.type = 'password'; icon.className = 'fa fa-eye';
+  }
+}
+</script>
+{% endblock %}

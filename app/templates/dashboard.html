@@ -1,0 +1,165 @@
+{% extends "appbuilder/base.html" %}
+
+{% block head_css %}
+{{ super() }}
+<style>
+  .stat-card {
+    border-radius: 12px;
+    padding: 20px;
+    color: #fff;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .stat-card .stat-value { font-size: 2.5rem; font-weight: 700; }
+  .stat-card .stat-label { font-size: 0.9rem; opacity: 0.85; text-transform: uppercase; letter-spacing: 1px; }
+  .bg-blue    { background: linear-gradient(135deg, #1a73e8, #0d47a1); }
+  .bg-green   { background: linear-gradient(135deg, #2e7d32, #43a047); }
+  .bg-orange  { background: linear-gradient(135deg, #e65100, #f57c00); }
+  .bg-red     { background: linear-gradient(135deg, #b71c1c, #e53935); }
+  .bg-purple  { background: linear-gradient(135deg, #4a148c, #7b1fa2); }
+  .bg-teal    { background: linear-gradient(135deg, #006064, #00838f); }
+  .section-title { font-weight: 600; border-left: 4px solid #1a73e8; padding-left: 10px; margin: 24px 0 16px; }
+  .status-badge { font-size: 0.78rem; padding: 3px 8px; border-radius: 20px; font-weight: 600; }
+  .status-DELIVERED       { background:#d4edda; color:#155724; }
+  .status-IN_TRANSIT      { background:#cce5ff; color:#004085; }
+  .status-OUT_FOR_DELIVERY{ background:#fff3cd; color:#856404; }
+  .status-BOOKED          { background:#e2e3e5; color:#383d41; }
+  .status-EXCEPTION       { background:#f8d7da; color:#721c24; }
+  .status-PICKED_UP       { background:#d1ecf1; color:#0c5460; }
+  .status-RETURNED        { background:#ffeeba; color:#856404; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <h2 class="mt-3 mb-4">
+    <i class="fa fa-tachometer"></i> ShipHawk Master Dashboard
+    <small class="text-muted" style="font-size:0.6em">All tenants combined</small>
+  </h2>
+
+  <!-- ── Stat cards ───────────────────────────────────────────────── -->
+  <div class="row">
+    <div class="col-md-2">
+      <div class="stat-card bg-blue">
+        <div class="stat-value">{{ total_orders }}</div>
+        <div class="stat-label"><i class="fa fa-shopping-cart"></i> Orders</div>
+      </div>
+    </div>
+    <div class="col-md-2">
+      <div class="stat-card bg-teal">
+        <div class="stat-value">{{ total_shipments }}</div>
+        <div class="stat-label"><i class="fa fa-truck"></i> Shipments</div>
+      </div>
+    </div>
+    <div class="col-md-2">
+      <div class="stat-card bg-purple">
+        <div class="stat-value">{{ total_customers }}</div>
+        <div class="stat-label"><i class="fa fa-users"></i> Customers</div>
+      </div>
+    </div>
+    <div class="col-md-2">
+      <div class="stat-card bg-green">
+        <div class="stat-value">{{ delivered }}</div>
+        <div class="stat-label"><i class="fa fa-check-circle"></i> Delivered</div>
+      </div>
+    </div>
+    <div class="col-md-2">
+      <div class="stat-card bg-orange">
+        <div class="stat-value">{{ in_transit }}</div>
+        <div class="stat-label"><i class="fa fa-road"></i> In Transit</div>
+      </div>
+    </div>
+    <div class="col-md-2">
+      <div class="stat-card bg-red">
+        <div class="stat-value">{{ exceptions }}</div>
+        <div class="stat-label"><i class="fa fa-exclamation-triangle"></i> Exceptions</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Chart + Recent Shipments ─────────────────────────────────── -->
+  <div class="row">
+    <!-- Doughnut chart -->
+    <div class="col-md-4">
+      <h5 class="section-title">Shipments by Status</h5>
+      <canvas id="statusChart" height="220"></canvas>
+    </div>
+
+    <!-- Recent shipments table -->
+    <div class="col-md-8">
+      <h5 class="section-title">Recent Shipments</h5>
+      <table class="table table-sm table-hover table-bordered">
+        <thead class="thead-light">
+          <tr>
+            <th>AWB</th>
+            <th>Carrier</th>
+            <th>Order</th>
+            <th>Origin → Destination</th>
+            <th>Status</th>
+            <th>Last Synced</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent_shipments %}
+          <tr>
+            <td>
+              <a href="/track/{{ s.awb_number }}" target="_blank">{{ s.awb_number }}</a>
+            </td>
+            <td>{{ s.carrier.name if s.carrier else '—' }}</td>
+            <td>
+              {% if s.order %}
+                <a href="/order/show/{{ s.order.id }}">{{ s.order.order_number }}</a>
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ s.origin_city or '—' }} → {{ s.destination_city or '—' }}</td>
+            <td>
+              <span class="status-badge status-{{ s.status.value | upper }}">
+                {{ s.status.value | replace('_', ' ') | title }}
+              </span>
+            </td>
+            <td>
+              {{ s.last_synced_at.strftime('%d %b %H:%M') if s.last_synced_at else '—' }}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center text-muted">No shipments yet. <a href="/shipment/add">Add one!</a></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <a href="/shipment/list" class="btn btn-sm btn-outline-primary">View all shipments →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block tail_js %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+  const labels = {{ chart_labels | tojson }};
+  const data   = {{ chart_data   | tojson }};
+
+  const COLORS = [
+    '#1a73e8','#43a047','#f57c00','#e53935',
+    '#7b1fa2','#00838f','#fbc02d','#455a64'
+  ];
+
+  new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: labels.map(l => l.replace(/_/g, ' ')),
+      datasets: [{
+        data: data,
+        backgroundColor: COLORS.slice(0, labels.length),
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom' }
+      }
+    }
+  });
+</script>
+{% endblock %}

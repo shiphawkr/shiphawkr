@@ -1,0 +1,110 @@
+{% extends "tenant_portal_base.html" %}
+{% set active_page = "users" %}
+
+{% block title %}{{ 'Edit User' if editing else 'New User' }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="max-width: 640px;">
+  <div class="mb-4">
+    <a href="/{{ slug }}/users/" class="btn btn-outline-secondary btn-sm">
+      <i class="fa fa-arrow-left"></i> Back to Users
+    </a>
+    <h5 class="d-inline ml-3">
+      <i class="fa fa-user-plus"></i>
+      {{ 'Edit: ' + editing.name if editing else 'Add Team Member' }}
+    </h5>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} py-2">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <form method="POST">
+        <!-- Name -->
+        <div class="form-group">
+          <label><i class="fa fa-user"></i> Full Name *</label>
+          <input type="text" name="name" class="form-control {% if errors.name %}is-invalid{% endif %}"
+                 value="{{ editing.name if editing else '' }}" required/>
+          {% if errors.name %}<div class="invalid-feedback">{{ errors.name }}</div>{% endif %}
+        </div>
+
+        <!-- Email -->
+        <div class="form-group">
+          <label><i class="fa fa-envelope"></i> Email *</label>
+          <input type="email" name="email" class="form-control {% if errors.email %}is-invalid{% endif %}"
+                 value="{{ editing.email if editing else '' }}" required/>
+          {% if errors.email %}<div class="invalid-feedback">{{ errors.email }}</div>{% endif %}
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <label><i class="fa fa-lock"></i>
+            {{ 'New Password (leave blank to keep current)' if editing else 'Password *' }}
+          </label>
+          <input type="password" name="password"
+                 class="form-control {% if errors.password %}is-invalid{% endif %}"
+                 placeholder="Minimum 8 characters"
+                 {% if not editing %}required{% endif %}/>
+          {% if errors.password %}<div class="invalid-feedback">{{ errors.password }}</div>{% endif %}
+        </div>
+        <div class="form-group">
+          <label><i class="fa fa-lock"></i> Confirm Password</label>
+          <input type="password" name="confirm_password"
+                 class="form-control {% if errors.confirm_password %}is-invalid{% endif %}"/>
+          {% if errors.confirm_password %}<div class="invalid-feedback">{{ errors.confirm_password }}</div>{% endif %}
+        </div>
+
+        <!-- Role -->
+        <div class="form-group">
+          <label><i class="fa fa-tag"></i> Role</label>
+          <select name="role_id" class="form-control">
+            <option value="">— No role —</option>
+            {% for role in roles %}
+            <option value="{{ role.id }}"
+              {% if editing and editing.role_id == role.id %}selected{% endif %}>
+              {{ role.name }}
+            </option>
+            {% endfor %}
+          </select>
+          <small class="text-muted">Roles define what team members can view and do.</small>
+        </div>
+
+        <!-- Admin flag -->
+        <div class="form-group">
+          <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input" id="is_admin"
+                   name="is_admin" value="1"
+                   {% if editing and editing.is_admin %}checked{% endif %}/>
+            <label class="custom-control-label" for="is_admin">
+              <strong><i class="fa fa-star text-warning"></i> Tenant Admin</strong>
+              <small class="text-muted d-block">Can manage users and roles. Overrides role permissions.</small>
+            </label>
+          </div>
+        </div>
+
+        {% if editing %}
+        <!-- Active flag -->
+        <div class="form-group">
+          <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input" id="is_active"
+                   name="is_active" value="1"
+                   {% if editing.is_active %}checked{% endif %}/>
+            <label class="custom-control-label" for="is_active">Active account</label>
+          </div>
+        </div>
+        {% endif %}
+
+        <hr/>
+        <button type="submit" class="btn btn-primary">
+          <i class="fa fa-save"></i> {{ 'Update User' if editing else 'Create User' }}
+        </button>
+        <a href="/{{ slug }}/users/" class="btn btn-outline-secondary ml-2">Cancel</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

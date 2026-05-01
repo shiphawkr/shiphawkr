@@ -1,0 +1,198 @@
+{% extends "tenant_portal_base.html" %}
+{% set active_page = "integrations" %}
+
+{% block title %}Integrations{% endblock %}
+
+{% block extra_head %}
+<style>
+  .integration-card {
+    border-radius: 12px; border: 1px solid #e0e0e0;
+    transition: box-shadow .15s, transform .15s;
+    background: #fff;
+  }
+  .integration-card:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.1); transform: translateY(-2px); }
+  .integration-logo {
+    width: 52px; height: 52px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.85rem; color: #fff; flex-shrink: 0;
+    letter-spacing: 0.5px;
+  }
+  .status-dot {
+    width: 9px; height: 9px; border-radius: 50%; display: inline-block;
+  }
+  .dot-active   { background: #28a745; }
+  .dot-inactive { background: #adb5bd; }
+  .section-chip {
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 1px;
+    text-transform: uppercase; padding: 3px 10px; border-radius: 20px;
+    background: #e8f0fe; color: #1a73e8;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+  <!-- Header -->
+  <div class="d-flex align-items-center mb-4">
+    <div>
+      <h5 class="mb-0"><i class="fa fa-plug"></i> Integrations — {{ tenant.name }}</h5>
+      <small class="text-muted">Connect couriers and sales channels to automate order tracking.</small>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} py-2 alert-dismissible">
+        {{ message }}
+        <button type="button" class="close" data-dismiss="alert">&times;</button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- ── Shipping Couriers ──────────────────────────────────────────── -->
+  <div class="mb-2 d-flex align-items-center">
+    <span class="section-chip"><i class="fa fa-truck"></i> Shipping Couriers</span>
+    <small class="text-muted ml-3">Configure your carrier API credentials for label generation and tracking.</small>
+  </div>
+
+  <div class="row mb-5">
+    {% for item in carriers_data %}
+    {% set carrier = item.carrier %}
+    {% set cfg = item.config %}
+    <div class="col-md-6 col-lg-4 mb-3">
+      <div class="integration-card p-3 h-100">
+        <div class="d-flex align-items-center mb-2">
+          <div class="integration-logo mr-3"
+               style="background: linear-gradient(135deg,#455a64,#263238);">
+            <i class="fa fa-shipping-fast" style="font-size:1.4rem;"></i>
+          </div>
+          <div class="flex-grow-1">
+            <strong>{{ carrier.name }}</strong>
+            <div class="text-muted" style="font-size:0.78rem;">{{ carrier.code }}</div>
+          </div>
+          <div>
+            {% if cfg and cfg.is_enabled %}
+              <span class="badge badge-success"><span class="status-dot dot-active"></span> Active</span>
+            {% else %}
+              <span class="badge badge-secondary"><span class="status-dot dot-inactive"></span> Inactive</span>
+            {% endif %}
+          </div>
+        </div>
+        {% if carrier.tracking_url_template %}
+        <div class="text-muted mb-2" style="font-size:0.78rem; word-break:break-all;">
+          <i class="fa fa-link"></i> {{ carrier.tracking_url_template | replace("{awb}", "...") | truncate(55) }}
+        </div>
+        {% endif %}
+        {% if cfg %}
+        <div class="text-muted mb-2" style="font-size:0.78rem;">
+          <i class="fa fa-key text-success"></i> Credentials saved
+          {% if cfg.updated_at %}&nbsp;· {{ cfg.updated_at.strftime('%d %b %Y') }}{% endif %}
+        </div>
+        {% endif %}
+        <a href="/{{ slug }}/integrations/carriers/{{ carrier.id }}/"
+           class="btn btn-sm {% if cfg and cfg.is_enabled %}btn-outline-primary{% else %}btn-primary{% endif %} btn-block mt-2">
+          <i class="fa fa-cog"></i>
+          {{ 'Edit Configuration' if cfg else 'Configure' }}
+        </a>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+      <div class="alert alert-info">No carriers in the system yet. Ask the platform admin to add carriers.</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ── Marketplaces ───────────────────────────────────────────────── -->
+  <div class="mb-2 d-flex align-items-center">
+    <span class="section-chip" style="background:#fff3e0;color:#e65100;">
+      <i class="fa fa-shopping-bag"></i> Marketplaces
+    </span>
+    <small class="text-muted ml-3">Import orders from Amazon, Flipkart, Meesho and more.</small>
+  </div>
+
+  <div class="row mb-5">
+    {% for key, item in marketplaces.items() %}
+    {% set meta = item.meta %}
+    {% set cfg  = item.config %}
+    <div class="col-md-6 col-lg-3 mb-3">
+      <div class="integration-card p-3 h-100">
+        <div class="d-flex align-items-center mb-2">
+          <div class="integration-logo mr-3" style="background: {{ meta.color }};">
+            {{ meta.icon_text }}
+          </div>
+          <div class="flex-grow-1">
+            <strong>{{ meta.name }}</strong>
+          </div>
+          {% if cfg and cfg.is_enabled %}
+            <span class="badge badge-success" style="font-size:0.7rem;">On</span>
+          {% elif cfg %}
+            <span class="badge badge-warning" style="font-size:0.7rem;">Saved</span>
+          {% else %}
+            <span class="badge badge-secondary" style="font-size:0.7rem;">Off</span>
+          {% endif %}
+        </div>
+        <p class="text-muted mb-2" style="font-size:0.8rem;">{{ meta.description }}</p>
+        {% if cfg and cfg.seller_id %}
+          <div class="text-muted mb-1" style="font-size:0.75rem;">
+            <i class="fa fa-user-circle"></i> {{ cfg.seller_id[:20] }}…
+          </div>
+        {% endif %}
+        <a href="/{{ slug }}/integrations/channels/{{ key }}/"
+           class="btn btn-sm {% if cfg and cfg.is_enabled %}btn-outline-primary{% else %}btn-primary{% endif %} btn-block mt-2">
+          <i class="fa fa-cog"></i>
+          {{ 'Edit' if cfg else 'Connect' }}
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ── E-commerce Platforms ───────────────────────────────────────── -->
+  <div class="mb-2 d-flex align-items-center">
+    <span class="section-chip" style="background:#f3e8ff;color:#6a1b9a;">
+      <i class="fa fa-globe"></i> E-commerce Platforms
+    </span>
+    <small class="text-muted ml-3">Pull orders from your own online store.</small>
+  </div>
+
+  <div class="row mb-4">
+    {% for key, item in ecommerce.items() %}
+    {% set meta = item.meta %}
+    {% set cfg  = item.config %}
+    <div class="col-md-6 col-lg-3 mb-3">
+      <div class="integration-card p-3 h-100">
+        <div class="d-flex align-items-center mb-2">
+          <div class="integration-logo mr-3" style="background: {{ meta.color }};">
+            {{ meta.icon_text }}
+          </div>
+          <div class="flex-grow-1">
+            <strong>{{ meta.name }}</strong>
+          </div>
+          {% if cfg and cfg.is_enabled %}
+            <span class="badge badge-success" style="font-size:0.7rem;">On</span>
+          {% elif cfg %}
+            <span class="badge badge-warning" style="font-size:0.7rem;">Saved</span>
+          {% else %}
+            <span class="badge badge-secondary" style="font-size:0.7rem;">Off</span>
+          {% endif %}
+        </div>
+        <p class="text-muted mb-2" style="font-size:0.8rem;">{{ meta.description }}</p>
+        {% if cfg and cfg.store_url %}
+          <div class="text-muted mb-1" style="font-size:0.75rem; word-break:break-all;">
+            <i class="fa fa-link"></i> {{ cfg.store_url[:30] }}…
+          </div>
+        {% endif %}
+        <a href="/{{ slug }}/integrations/channels/{{ key }}/"
+           class="btn btn-sm {% if cfg and cfg.is_enabled %}btn-outline-primary{% else %}btn-primary{% endif %} btn-block mt-2">
+          <i class="fa fa-cog"></i>
+          {{ 'Edit' if cfg else 'Connect' }}
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% endblock %}

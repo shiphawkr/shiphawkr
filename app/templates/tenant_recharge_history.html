@@ -1,0 +1,166 @@
+{% extends "tenant_portal_base.html" %}
+
+{% block title %}Recharge History — {{ tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="container portal-content">
+
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h4 class="mb-0"><i class="fa fa-history"></i> Recharge History</h4>
+      <small class="text-muted">All wallet top-up payment attempts</small>
+    </div>
+    <a href="/{{ slug }}/wallet/" class="btn btn-outline-primary btn-sm">
+      <i class="fa fa-money"></i> Back to Wallet
+    </a>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+    <div class="alert alert-{{ cat }} alert-dismissible fade show" role="alert">
+      {{ msg }}<button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+    </div>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- Balance card -->
+  <div class="row mb-4">
+    <div class="col-md-3">
+      <div class="card text-white border-0 shadow-sm" style="background:linear-gradient(135deg,#1a73e8,#0d47a1);border-radius:12px;">
+        <div class="card-body text-center py-3">
+          <div style="font-size:0.8rem;opacity:0.85;">CURRENT BALANCE</div>
+          <div style="font-size:2rem;font-weight:800;">{{ wallet.balance_tokens if wallet else 0 }}</div>
+          <div style="font-size:0.85rem;opacity:0.85;">tokens</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm" style="border-radius:12px;">
+        <div class="card-body text-center py-3">
+          <div class="text-muted small">SUCCESSFUL RECHARGES</div>
+          <div style="font-size:2rem;font-weight:800;color:#2e7d32;">
+            {{ recharges | selectattr('status.value', 'equalto', 'success') | list | length }}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm" style="border-radius:12px;">
+        <div class="card-body text-center py-3">
+          <div class="text-muted small">TOTAL SPENT</div>
+          <div style="font-size:2rem;font-weight:800;color:#1a73e8;">
+            ₹{{ recharges | selectattr('status.value', 'equalto', 'success') | sum(attribute='amount_inr') }}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card border-0 shadow-sm" style="border-radius:12px;">
+        <div class="card-body text-center py-3">
+          <div class="text-muted small">TOKENS PURCHASED</div>
+          <div style="font-size:2rem;font-weight:800;color:#6a1b9a;">
+            {{ recharges | selectattr('status.value', 'equalto', 'success') | sum(attribute='tokens') }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recharge table -->
+  <div class="card shadow-sm border-0" style="border-radius:14px;">
+    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center">
+      <strong><i class="fa fa-credit-card"></i> Payment Records</strong>
+      <span class="badge badge-secondary">{{ total }} records</span>
+    </div>
+    <div class="card-body p-0">
+      {% if recharges %}
+      <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0">
+          <thead class="thead-light">
+            <tr>
+              <th>Date</th>
+              <th>Offer / Plan</th>
+              <th class="text-right">Amount</th>
+              <th class="text-right">Tokens</th>
+              <th>Status</th>
+              <th>Razorpay Order ID</th>
+              <th>Payment ID</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recharges %}
+            <tr>
+              <td class="text-muted small">
+                {{ r.created_at.strftime('%d %b %Y %H:%M') if r.created_at else '—' }}
+              </td>
+              <td>
+                {% if r.offer %}
+                  <span class="font-weight-semibold">{{ r.offer|attr('name') }}</span>
+                {% else %}
+                  <span class="text-muted">Manual / Custom</span>
+                {% endif %}
+              </td>
+              <td class="text-right font-weight-bold">₹{{ r.amount_inr }}</td>
+              <td class="text-right font-weight-bold text-primary">+{{ r.tokens }}</td>
+              <td>
+                {% if r.status.value == 'success' %}
+                  <span class="badge badge-success"><i class="fa fa-check"></i> Paid</span>
+                {% elif r.status.value == 'pending' %}
+                  <span class="badge badge-warning"><i class="fa fa-clock-o"></i> Pending</span>
+                {% else %}
+                  <span class="badge badge-danger"><i class="fa fa-times"></i> Failed</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if r.razorpay_order_id %}
+                  <code class="small">{{ r.razorpay_order_id }}</code>
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {% if r.razorpay_payment_id %}
+                  <code class="small">{{ r.razorpay_payment_id }}</code>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="text-center text-muted py-5">
+        <i class="fa fa-history fa-3x mb-3 d-block" style="opacity:0.3;"></i>
+        No recharge records yet.<br>
+        <a href="/{{ slug }}/wallet/" class="btn btn-primary btn-sm mt-3">
+          <i class="fa fa-plus"></i> Recharge Wallet
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if pages > 1 %}
+    <div class="card-footer bg-white">
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if page > 1 %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page - 1 }}"><i class="fa fa-chevron-left"></i></a>
+          </li>
+          {% endif %}
+          {% for p in range([1, page-2]|max, [pages+1, page+3]|min) %}
+          <li class="page-item {% if p == page %}active{% endif %}">
+            <a class="page-link" href="?page={{ p }}">{{ p }}</a>
+          </li>
+          {% endfor %}
+          {% if page < pages %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page + 1 }}"><i class="fa fa-chevron-right"></i></a>
+          </li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

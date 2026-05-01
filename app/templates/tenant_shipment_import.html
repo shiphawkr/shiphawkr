@@ -1,0 +1,109 @@
+{% extends "tenant_portal_base.html" %}
+{% set active_page = "shipments" %}
+{% block title %}Bulk Import Shipments{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+    <div class="col-md-10 offset-md-1">
+
+      <div class="d-flex align-items-center mb-3">
+        <h5 class="mb-0"><i class="fa fa-upload"></i> Bulk Import Shipments</h5>
+        <a href="/{{ slug }}/shipments/" class="btn btn-outline-secondary btn-sm ml-auto">
+          <i class="fa fa-arrow-left"></i> Back to Shipments
+        </a>
+      </div>
+
+      <!-- ── Results ──────────────────────────────────────────────────── -->
+      {% if results %}
+      <div class="alert alert-{{ 'success' if results.created > 0 else 'warning' }} mb-4">
+        <strong><i class="fa fa-check-circle"></i> Import complete:</strong>
+        {{ results.created }} shipment(s) created, {{ results.skipped }} skipped.
+        {% if results.errors %}
+        <ul class="mb-0 mt-2 small">
+          {% for e in results.errors %}
+          <li>{{ e }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <div class="row">
+
+        <!-- ── Upload Form ───────────────────────────────────────────── -->
+        <div class="col-md-5">
+          <div class="card shadow-sm mb-4">
+            <div class="card-header"><strong>Upload CSV File</strong></div>
+            <div class="card-body">
+              <form method="POST" enctype="multipart/form-data">
+                <div class="form-group">
+                  <label>Select CSV File</label>
+                  <div class="custom-file">
+                    <input type="file" class="custom-file-input" id="csv_file"
+                           name="csv_file" accept=".csv" required/>
+                    <label class="custom-file-label" for="csv_file">Choose file...</label>
+                  </div>
+                  <small class="form-text text-muted">Only .csv files accepted. Max 5 MB.</small>
+                </div>
+                <button type="submit" class="btn btn-success btn-block">
+                  <i class="fa fa-upload"></i> Import Shipments
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Format Guide ──────────────────────────────────────────── -->
+        <div class="col-md-7">
+          <div class="card shadow-sm mb-4">
+            <div class="card-header"><strong>CSV Format Guide</strong></div>
+            <div class="card-body">
+              <p class="text-muted small mb-2">
+                First row must be a header row. Supported column names (case-insensitive):
+              </p>
+              <div class="table-responsive">
+                <table class="table table-sm table-bordered small">
+                  <thead class="thead-light">
+                    <tr><th>Column</th><th>Required</th><th>Notes</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>awb_number</code></td><td><span class="badge badge-danger">Yes</span></td><td>Must be unique</td></tr>
+                    <tr><td><code>reference_number</code></td><td><span class="badge badge-secondary">No</span></td><td>Order / invoice ref</td></tr>
+                    <tr><td><code>carrier</code> or <code>carrier_name</code></td><td><span class="badge badge-secondary">No</span></td><td>Must match a carrier name or code in the system</td></tr>
+                    <tr><td><code>status</code></td><td><span class="badge badge-secondary">No</span></td><td>One of: booked, picked_up, in_transit, out_for_delivery, delivered, exception, returned, lost. Default: booked</td></tr>
+                    <tr><td><code>consignee_name</code></td><td><span class="badge badge-secondary">No</span></td><td></td></tr>
+                    <tr><td><code>consignee_phone</code></td><td><span class="badge badge-secondary">No</span></td><td></td></tr>
+                    <tr><td><code>consignee_email</code></td><td><span class="badge badge-secondary">No</span></td><td></td></tr>
+                    <tr><td><code>origin_city</code></td><td><span class="badge badge-secondary">No</span></td><td></td></tr>
+                    <tr><td><code>destination_city</code></td><td><span class="badge badge-secondary">No</span></td><td></td></tr>
+                    <tr><td><code>destination_pincode</code></td><td><span class="badge badge-secondary">No</span></td><td></td></tr>
+                    <tr><td><code>destination_address</code></td><td><span class="badge badge-secondary">No</span></td><td></td></tr>
+                    <tr><td><code>weight_kg</code></td><td><span class="badge badge-secondary">No</span></td><td>Decimal number</td></tr>
+                    <tr><td><code>dimensions_cm</code></td><td><span class="badge badge-secondary">No</span></td><td>e.g. 30x20x10</td></tr>
+                    <tr><td><code>estimated_delivery</code></td><td><span class="badge badge-secondary">No</span></td><td>YYYY-MM-DD or DD/MM/YYYY</td></tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p class="text-muted small mb-1 mt-2"><strong>Sample CSV (first 2 rows):</strong></p>
+              <pre class="bg-light p-2 rounded small" style="font-size:11px; overflow-x:auto;">awb_number,reference_number,carrier,status,consignee_name,consignee_phone,origin_city,destination_city,destination_pincode,weight_kg
+AWB1001,ORD-2024-001,FedEx,in_transit,Rahul Sharma,9876543210,Mumbai,Delhi,110001,1.5
+AWB1002,ORD-2024-002,BlueDart,booked,Priya Patel,9123456789,Bangalore,Chennai,600001,0.8</pre>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Update custom file label
+document.getElementById("csv_file").addEventListener("change", function(e){
+  var label = e.target.nextElementSibling;
+  label.innerText = e.target.files[0] ? e.target.files[0].name : "Choose file...";
+});
+</script>
+{% endblock %}

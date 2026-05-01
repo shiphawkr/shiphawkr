@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — {{ tenant.name }}</title>
+  <link rel="stylesheet"
+        href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"/>
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"/>
+  <style>
+    :root { --brand: #1a73e8; --brand-dark: #0d47a1; }
+    body {
+      background: linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    .login-card {
+      width: 100%; max-width: 420px;
+      background: #fff; border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      overflow: hidden;
+    }
+    .login-header {
+      background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+      color: #fff; padding: 32px 28px 24px; text-align: center;
+    }
+    .login-header h4 { font-weight: 700; margin: 0; }
+    .login-header p { opacity: 0.85; margin: 6px 0 0; font-size: 0.9rem; }
+    .login-body { padding: 32px 28px; }
+    .btn-login {
+      background: var(--brand); border-color: var(--brand); color: #fff;
+      width: 100%; font-size: 1rem; padding: 10px;
+      border-radius: 8px;
+    }
+    .btn-login:hover { background: var(--brand-dark); border-color: var(--brand-dark); color:#fff; }
+    .form-control:focus { border-color: var(--brand); box-shadow: 0 0 0 0.2rem rgba(26,115,232,.25); }
+    .powered-by { text-align: center; padding: 14px; color: #999; font-size: 0.8rem; }
+    .powered-by a { color: var(--brand); }
+  </style>
+</head>
+<body>
+  <div class="login-card">
+    <div class="login-header">
+      <div style="font-size:2rem; margin-bottom:8px;"><i class="fa fa-truck"></i></div>
+      <h4>{{ tenant.name }}</h4>
+      <p>Sign in to your store portal</p>
+    </div>
+    <div class="login-body">
+      {% if error %}
+        <div class="alert alert-danger py-2">
+          <i class="fa fa-exclamation-circle"></i> {{ error }}
+        </div>
+      {% endif %}
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'info' if category == 'message' else category }} py-2">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      <form method="POST" action="/{{ slug }}/login/">
+        <div class="form-group">
+          <label><i class="fa fa-envelope"></i> Email</label>
+          <input type="email" name="email" class="form-control" placeholder="you@company.com"
+                 required autofocus/>
+        </div>
+        <div class="form-group">
+          <label><i class="fa fa-lock"></i> Password</label>
+          <input type="password" name="password" class="form-control" placeholder="••••••••" required/>
+        </div>
+        <button type="submit" class="btn btn-login mt-2">
+          <i class="fa fa-sign-in"></i> Sign In
+        </button>
+      </form>
+    </div>
+    <div class="powered-by">Powered by <a href="/" target="_blank">ShipHawkr</a></div>
+  </div>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

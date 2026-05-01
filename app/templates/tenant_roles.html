@@ -1,0 +1,84 @@
+{% extends "tenant_portal_base.html" %}
+{% set active_page = "roles" %}
+
+{% block title %}Roles{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="d-flex align-items-center mb-4">
+    <h5 class="mb-0"><i class="fa fa-tags"></i> Roles — {{ tenant.name }}</h5>
+    <span class="badge badge-secondary ml-2">{{ roles | length }} total</span>
+    <div class="ml-auto">
+      <a href="/{{ slug }}/roles/new/" class="btn btn-primary btn-sm">
+        <i class="fa fa-plus"></i> New Role
+      </a>
+      <a href="/{{ slug }}/users/" class="btn btn-outline-secondary btn-sm ml-1">
+        <i class="fa fa-users"></i> Users
+      </a>
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} py-2">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="row">
+    {% for role in roles %}
+    <div class="col-md-6 col-lg-4 mb-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-header d-flex align-items-center">
+          <strong><i class="fa fa-tag"></i> {{ role.name }}</strong>
+          <span class="badge badge-secondary ml-auto">{{ role.users | length }} user(s)</span>
+        </div>
+        <div class="card-body">
+          <ul class="list-unstyled mb-0">
+            {% macro perm(flag, label, icon) %}
+              <li class="mb-1">
+                {% if flag %}
+                  <i class="fa fa-check-circle text-success"></i>
+                {% else %}
+                  <i class="fa fa-times-circle text-danger"></i>
+                {% endif %}
+                <small>{{ label }}</small>
+              </li>
+            {% endmacro %}
+            {{ perm(role.can_view_shipments, "View Shipments", "fa-truck") }}
+            {{ perm(role.can_track,          "Track Packages", "fa-search") }}
+            {{ perm(role.can_manage_users,   "Manage Users",   "fa-user-plus") }}
+            {{ perm(role.can_manage_roles,   "Manage Roles",   "fa-tags") }}
+            {{ perm(role.can_manage_integrations, "Manage Integrations", "fa-plug") }}
+          </ul>
+        </div>
+        <div class="card-footer bg-transparent">
+          <a href="/{{ slug }}/roles/{{ role.id }}/edit/"
+             class="btn btn-outline-primary btn-sm">
+            <i class="fa fa-pencil"></i> Edit
+          </a>
+          {% if not role.users %}
+          <form method="POST" action="/{{ slug }}/roles/{{ role.id }}/delete/"
+                style="display:inline;"
+                onsubmit="return confirm('Delete role {{ role.name }}?');">
+            <button type="submit" class="btn btn-outline-danger btn-sm ml-1">
+              <i class="fa fa-trash"></i> Delete
+            </button>
+          </form>
+          {% else %}
+          <span class="text-muted small ml-2">
+            <i class="fa fa-lock"></i> In use
+          </span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+      <div class="alert alert-info">
+        No roles yet. <a href="/{{ slug }}/roles/new/">Create your first role</a>.
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

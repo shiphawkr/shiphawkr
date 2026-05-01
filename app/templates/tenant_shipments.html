@@ -1,0 +1,154 @@
+{% extends "tenant_portal_base.html" %}
+{% set active_page = "shipments" %}
+
+{% block title %}Shipments{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+  <!-- ── Header ────────────────────────────────────────────────────────── -->
+  <div class="d-flex align-items-center mb-3 flex-wrap" style="gap:8px;">
+    <div>
+      <h5 class="mb-0"><i class="fa fa-truck"></i> Shipments — {{ tenant.name }}</h5>
+      <small class="text-muted">{{ total }} total</small>
+    </div>
+    <div class="ml-auto d-flex flex-wrap" style="gap:6px;">
+      <a href="/{{ slug }}/shipments/new/" class="btn btn-primary btn-sm">
+        <i class="fa fa-plus"></i> New Shipment
+      </a>
+      <a href="/{{ slug }}/shipments/import/" class="btn btn-outline-success btn-sm">
+        <i class="fa fa-upload"></i> Bulk Import
+      </a>
+      <a href="/{{ slug }}/shipments/export/?status={{ status_filter }}&q={{ search }}"
+         class="btn btn-outline-secondary btn-sm">
+        <i class="fa fa-download"></i> Export CSV
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Search & Filter bar ───────────────────────────────────────────── -->
+  <form method="GET" class="form-inline mb-3" style="gap:6px; flex-wrap:wrap;">
+    <input type="text" name="q" class="form-control form-control-sm"
+           placeholder="AWB / Ref / Consignee..." value="{{ search }}"
+           style="width:220px;"/>
+    <select name="status" class="form-control form-control-sm" style="width:170px;">
+      <option value="">All Statuses</option>
+      {% for s in ["booked","picked_up","in_transit","out_for_delivery","delivered","exception","returned","lost"] %}
+      <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>
+        {{ s | replace('_', ' ') | title }}
+      </option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary btn-sm">
+      <i class="fa fa-filter"></i> Filter
+    </button>
+    {% if search or status_filter %}
+    <a href="/{{ slug }}/shipments/" class="btn btn-outline-secondary btn-sm">
+      <i class="fa fa-times"></i> Clear
+    </a>
+    {% endif %}
+  </form>
+
+  <!-- ── Table ─────────────────────────────────────────────────────────── -->
+  {% if shipments %}
+  <div class="table-responsive">
+    <table class="table table-sm table-hover table-bordered bg-white shadow-sm">
+      <thead class="thead-light">
+        <tr>
+          <th>AWB</th>
+          <th>Ref #</th>
+          <th>Carrier</th>
+          <th>Consignee</th>
+          <th>Origin</th>
+          <th>Destination</th>
+          <th>Status</th>
+          <th>EDD</th>
+          <th style="width:100px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in shipments %}
+        <tr>
+          <td><strong>{{ s.awb_number }}</strong></td>
+          <td>{{ s.reference_number or '—' }}</td>
+          <td>{{ s.carrier.name if s.carrier else '—' }}</td>
+          <td>
+            {{ s.consignee_name or '—' }}
+            {% if s.consignee_phone %}
+              <br><small class="text-muted">{{ s.consignee_phone }}</small>
+            {% endif %}
+          </td>
+          <td>{{ s.origin_city or '—' }}</td>
+          <td>
+            {{ s.destination_city or '—' }}
+            {% if s.destination_pincode %}
+              <br><small class="text-muted">{{ s.destination_pincode }}</small>
+            {% endif %}
+          </td>
+          <td>
+            <span class="status-badge status-{{ s.status.value | upper }}">
+              {{ s.status.value | replace('_', ' ') | title }}
+            </span>
+          </td>
+          <td>
+            {% if s.estimated_delivery %}
+              {{ s.estimated_delivery.strftime('%d %b %Y') }}
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            <a href="/{{ slug }}/track/{{ s.awb_number }}"
+               class="btn btn-outline-primary btn-sm py-0 px-1" title="Track">
+              <i class="fa fa-search"></i>
+            </a>
+            <a href="/{{ slug }}/shipments/{{ s.id }}/label/"
+               class="btn btn-outline-info btn-sm py-0 px-1" title="Print Label" target="_blank">
+              <i class="fa fa-tag"></i>
+            </a>
+            <a href="/{{ slug }}/shipments/{{ s.id }}/edit/"
+               class="btn btn-outline-secondary btn-sm py-0 px-1" title="Edit">
+              <i class="fa fa-pencil"></i>
+            </a>
+            <form method="POST" action="/{{ slug }}/shipments/{{ s.id }}/delete/"
+                  style="display:inline;"
+                  onsubmit="return confirm('Delete shipment {{ s.awb_number }}?');">
+              <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-1" title="Delete">
+                <i class="fa fa-trash"></i>
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if pages > 1 %}
+  <nav>
+    <ul class="pagination pagination-sm">
+      {% for p in range(1, pages + 1) %}
+      <li class="page-item {% if p == page %}active{% endif %}">
+        <a class="page-link" href="?page={{ p }}&q={{ search }}&status={{ status_filter }}">{{ p }}</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="text-center py-5">
+    <i class="fa fa-truck fa-3x text-muted mb-3"></i>
+    <p class="text-muted">No shipments found.
+      {% if search or status_filter %}Try clearing the filters.
+      {% else %}Get started by creating or importing shipments.{% endif %}
+    </p>
+    <a href="/{{ slug }}/shipments/new/" class="btn btn-primary btn-sm mr-2">
+      <i class="fa fa-plus"></i> New Shipment
+    </a>
+    <a href="/{{ slug }}/shipments/import/" class="btn btn-outline-success btn-sm">
+      <i class="fa fa-upload"></i> Bulk Import
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

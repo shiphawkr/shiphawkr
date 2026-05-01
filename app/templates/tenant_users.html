@@ -1,0 +1,100 @@
+{% extends "tenant_portal_base.html" %}
+{% set active_page = "users" %}
+
+{% block title %}Team Users{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="d-flex align-items-center mb-4">
+    <h5 class="mb-0"><i class="fa fa-users"></i> Team Users — {{ tenant.name }}</h5>
+    <span class="badge badge-secondary ml-2">{{ users | length }} total</span>
+    <div class="ml-auto">
+      {% if tenant_user.can_manage_users %}
+      <a href="/{{ slug }}/users/new/" class="btn btn-primary btn-sm">
+        <i class="fa fa-user-plus"></i> Add User
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} py-2">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="table-responsive">
+    <table class="table table-hover table-bordered bg-white shadow-sm">
+      <thead class="thead-light">
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Type</th>
+          <th>Last Login</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>
+            <i class="fa fa-user-circle text-secondary"></i> {{ u.name }}
+            {% if u.id == tenant_user.id %}<span class="badge badge-info ml-1">You</span>{% endif %}
+          </td>
+          <td>{{ u.email }}</td>
+          <td>
+            {% if u.role %}
+              <span class="badge badge-secondary">{{ u.role.name }}</span>
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if u.is_admin %}
+              <span class="badge badge-warning"><i class="fa fa-star"></i> Admin</span>
+            {% else %}
+              <span class="badge badge-light">Member</span>
+            {% endif %}
+          </td>
+          <td>{{ u.last_login.strftime('%d %b %Y %H:%M') if u.last_login else '—' }}</td>
+          <td>
+            {% if u.is_active %}
+              <span class="badge badge-success">Active</span>
+            {% else %}
+              <span class="badge badge-secondary">Inactive</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if tenant_user.can_manage_users %}
+            <a href="/{{ slug }}/users/{{ u.id }}/edit/"
+               class="btn btn-xs btn-outline-primary btn-sm py-0 px-2">
+              <i class="fa fa-pencil"></i> Edit
+            </a>
+            {% if u.id != tenant_user.id %}
+            <form method="POST" action="/{{ slug }}/users/{{ u.id }}/delete/"
+                  style="display:inline;"
+                  onsubmit="return confirm('Delete user {{ u.name }}?');">
+              <button type="submit" class="btn btn-xs btn-outline-danger btn-sm py-0 px-2">
+                <i class="fa fa-trash"></i>
+              </button>
+            </form>
+            {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted">No team users yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="mt-3">
+    <a href="/{{ slug }}/roles/" class="btn btn-outline-secondary btn-sm">
+      <i class="fa fa-tags"></i> Manage Roles
+    </a>
+  </div>
+</div>
+{% endblock %}

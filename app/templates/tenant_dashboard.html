@@ -1,0 +1,185 @@
+{% extends "tenant_portal_base.html" %}
+{% set active_page = "dashboard" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+  <!-- ── Header ────────────────────────────────────────────────────────── -->
+  <div class="d-flex align-items-center mb-4 mt-1">
+    <div>
+      <h4 class="mb-0"><i class="fa fa-tachometer"></i> {{ tenant.name }} — Dashboard</h4>
+      <small class="text-muted">Welcome to your ShipHawkr store portal</small>
+    </div>
+    <div class="ml-auto">
+      <a href="/{{ slug }}/track/" class="btn btn-primary btn-sm">
+        <i class="fa fa-search"></i> Track a Shipment
+      </a>
+    </div>
+  </div>
+
+  <!-- ── Stat cards ────────────────────────────────────────────────────── -->
+  <div class="row">
+    <div class="col-6 col-md-3">
+      <div class="stat-card bg-teal">
+        <div class="stat-value">{{ total_shipments }}</div>
+        <div class="stat-label"><i class="fa fa-truck"></i> Total Shipments</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card bg-green">
+        <div class="stat-value">{{ delivered }}</div>
+        <div class="stat-label"><i class="fa fa-check-circle"></i> Delivered</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card bg-orange">
+        <div class="stat-value">{{ in_transit }}</div>
+        <div class="stat-label"><i class="fa fa-road"></i> In Transit</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card bg-red">
+        <div class="stat-value">{{ exceptions }}</div>
+        <div class="stat-label"><i class="fa fa-exclamation-triangle"></i> Exceptions</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Quick Track + Chart ───────────────────────────────────────────── -->
+  <div class="row">
+
+    <!-- Quick track form -->
+    <div class="col-md-4">
+      <div class="track-hero">
+        <h5><i class="fa fa-search"></i> Quick Track</h5>
+        <p class="mb-3 small">Enter AWB to get instant updates.</p>
+        <form method="GET" action="/{{ slug }}/track/">
+          <div class="input-group">
+            <input type="text" name="awb" class="form-control"
+                   placeholder="AWB number..." required/>
+            <div class="input-group-append">
+              <button class="btn btn-light font-weight-bold" type="submit">
+                <i class="fa fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Status chart -->
+    <div class="col-md-4">
+      <h5 class="section-title">Shipments by Status</h5>
+      {% if chart_labels %}
+        <canvas id="statusChart" height="200"></canvas>
+      {% else %}
+        <p class="text-muted">No shipment data yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- Quick links -->
+    <div class="col-md-4">
+      <h5 class="section-title">Quick Links</h5>
+      <div class="list-group">
+        <a href="/{{ slug }}/shipments/" class="list-group-item list-group-item-action">
+          <i class="fa fa-truck text-primary mr-2"></i> All Shipments
+          <span class="badge badge-primary float-right">{{ total_shipments }}</span>
+        </a>
+        <a href="/{{ slug }}/orders/" class="list-group-item list-group-item-action">
+          <i class="fa fa-shopping-cart text-success mr-2"></i> All Orders
+          <span class="badge badge-success float-right">{{ total_orders }}</span>
+        </a>
+        <a href="/{{ slug }}/customers/" class="list-group-item list-group-item-action">
+          <i class="fa fa-users text-purple mr-2" style="color:#7b1fa2"></i> All Customers
+          <span class="badge badge-secondary float-right">{{ total_customers }}</span>
+        </a>
+        <a href="/{{ slug }}/track/" class="list-group-item list-group-item-action">
+          <i class="fa fa-search text-info mr-2"></i> Track Shipment
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ── Recent Shipments ──────────────────────────────────────────────── -->
+  <h5 class="section-title">Recent Shipments</h5>
+  {% if recent_shipments %}
+  <div class="table-responsive">
+    <table class="table table-sm table-hover table-bordered bg-white shadow-sm">
+      <thead class="thead-light">
+        <tr>
+          <th>AWB</th>
+          <th>Carrier</th>
+          <th>Order</th>
+          <th>Origin → Destination</th>
+          <th>Status</th>
+          <th>EDD</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent_shipments %}
+        <tr>
+          <td><strong>{{ s.awb_number }}</strong></td>
+          <td>{{ s.carrier.name if s.carrier else '—' }}</td>
+          <td>{{ s.order.order_number if s.order else '—' }}</td>
+          <td>{{ s.origin_city or '—' }} → {{ s.destination_city or '—' }}</td>
+          <td>
+            <span class="status-badge status-{{ s.status.value | upper }}">
+              {{ s.status.value | replace('_', ' ') | title }}
+            </span>
+          </td>
+          <td>
+            {% if s.estimated_delivery %}
+              {{ s.estimated_delivery.strftime('%d %b %Y') }}
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            <a href="/{{ slug }}/track/{{ s.awb_number }}"
+               class="btn btn-xs btn-outline-primary btn-sm py-0 px-2">
+              <i class="fa fa-search"></i> Track
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="text-right">
+    <a href="/{{ slug }}/shipments/" class="btn btn-outline-primary btn-sm">
+      View All Shipments <i class="fa fa-arrow-right"></i>
+    </a>
+  </div>
+  {% else %}
+    <div class="alert alert-info">No shipments yet for this store.</div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if chart_labels %}
+<script>
+var ctx = document.getElementById('statusChart').getContext('2d');
+new Chart(ctx, {
+  type: 'doughnut',
+  data: {
+    labels: {{ chart_labels | tojson }},
+    datasets: [{
+      data: {{ chart_data | tojson }},
+      backgroundColor: [
+        '#28a745','#17a2b8','#ffc107','#6c757d','#dc3545','#fd7e14','#6f42c1'
+      ]
+    }]
+  },
+  options: {
+    responsive: true,
+    legend: { position: 'bottom' },
+    cutoutPercentage: 60
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

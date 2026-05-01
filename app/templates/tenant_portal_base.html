@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}{{ tenant.name }}{% endblock %} — ShipHawkr</title>
+  <!-- Bootstrap 4 -->
+  <link rel="stylesheet"
+        href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css"/>
+  <!-- Font Awesome -->
+  <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"/>
+  <style>
+    :root {
+      --brand-color: #1a73e8;
+      --brand-dark:  #0d47a1;
+    }
+    body { background: #f5f7fa; font-family: 'Segoe UI', sans-serif; }
+
+    /* ── Navbar ─────────────────────────────────────── */
+    .portal-navbar {
+      background: linear-gradient(135deg, var(--brand-color), var(--brand-dark));
+      padding: 0.6rem 1.5rem;
+    }
+    .portal-navbar .navbar-brand {
+      color: #fff !important; font-size: 1.2rem; font-weight: 700;
+    }
+    .portal-navbar .nav-link {
+      color: rgba(255,255,255,0.85) !important; font-size: 0.9rem;
+    }
+    .portal-navbar .nav-link:hover { color: #fff !important; }
+    .portal-navbar .nav-link.active { color: #fff !important; font-weight: 600; }
+    .store-badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      border-radius: 12px;
+      padding: 2px 10px;
+      font-size: 0.78rem;
+      letter-spacing: 0.5px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    /* ── Content wrapper ────────────────────────────── */
+    .portal-content { padding: 28px 0; }
+
+    /* ── Stat cards ─────────────────────────────────── */
+    .stat-card {
+      border-radius: 12px; padding: 20px; color: #fff;
+      margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .stat-card .stat-value { font-size: 2.4rem; font-weight: 700; }
+    .stat-card .stat-label {
+      font-size: 0.85rem; opacity: 0.88; text-transform: uppercase; letter-spacing: 1px;
+    }
+    .bg-blue   { background: linear-gradient(135deg,#1a73e8,#0d47a1); }
+    .bg-green  { background: linear-gradient(135deg,#2e7d32,#43a047); }
+    .bg-orange { background: linear-gradient(135deg,#e65100,#f57c00); }
+    .bg-red    { background: linear-gradient(135deg,#b71c1c,#e53935); }
+    .bg-purple { background: linear-gradient(135deg,#4a148c,#7b1fa2); }
+    .bg-teal   { background: linear-gradient(135deg,#006064,#00838f); }
+
+    /* ── Section titles ─────────────────────────────── */
+    .section-title {
+      font-weight: 600; border-left: 4px solid var(--brand-color);
+      padding-left: 10px; margin: 24px 0 16px;
+    }
+
+    /* ── Status badges ──────────────────────────────── */
+    .status-badge { font-size: 0.78rem; padding: 3px 9px; border-radius: 20px; font-weight: 600; }
+    .status-DELIVERED        { background:#d4edda; color:#155724; }
+    .status-IN_TRANSIT       { background:#cce5ff; color:#004085; }
+    .status-OUT_FOR_DELIVERY { background:#fff3cd; color:#856404; }
+    .status-BOOKED           { background:#e2e3e5; color:#383d41; }
+    .status-EXCEPTION        { background:#f8d7da; color:#721c24; }
+    .status-PICKED_UP        { background:#d1ecf1; color:#0c5460; }
+    .status-RETURNED         { background:#ffeeba; color:#856404; }
+
+    /* ── Track hero ─────────────────────────────────── */
+    .track-hero {
+      background: linear-gradient(135deg, var(--brand-color) 0%, var(--brand-dark) 100%);
+      color:#fff; border-radius:12px; padding:32px; margin-bottom:28px;
+    }
+    .track-hero input { border-radius:8px; font-size:1.1rem; }
+
+    /* ── Tracking timeline ──────────────────────────── */
+    .timeline { position:relative; padding-left:30px; }
+    .timeline::before {
+      content:''; position:absolute; left:9px; top:0; bottom:0;
+      width:2px; background:#dee2e6;
+    }
+    .timeline-item { position:relative; margin-bottom:24px; }
+    .timeline-dot {
+      position:absolute; left:-25px; top:4px;
+      width:16px; height:16px; border-radius:50%;
+      background:var(--brand-color); border:3px solid #fff;
+      box-shadow:0 0 0 2px var(--brand-color);
+    }
+    .timeline-dot.delivered { background:#28a745; box-shadow:0 0 0 2px #28a745; }
+    .timeline-dot.exception { background:#dc3545; box-shadow:0 0 0 2px #dc3545; }
+    .timeline-dot.ood       { background:#fd7e14; box-shadow:0 0 0 2px #fd7e14; }
+
+    /* ── Footer ─────────────────────────────────────── */
+    .portal-footer {
+      background:#343a40; color:#adb5bd; text-align:center;
+      padding:18px; font-size:0.82rem; margin-top:40px;
+    }
+    .portal-footer a { color:#6ea8fe; }
+
+    /* ── Pagination ─────────────────────────────────── */
+    .page-link { color: var(--brand-color); }
+    .page-item.active .page-link { background: var(--brand-color); border-color: var(--brand-dark); }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+  <!-- ── Navbar ──────────────────────────────────────────────────────── -->
+  <nav class="navbar portal-navbar">
+    <a class="navbar-brand" href="/{{ slug }}/">
+      {% if tenant.logo_url %}
+        <img src="{{ tenant.logo_url }}" alt="{{ tenant.name }}" style="height:28px;margin-right:8px;border-radius:4px;vertical-align:middle;">
+      {% else %}
+        <i class="fa fa-truck"></i>
+      {% endif %}
+      {{ tenant.name }}
+      <span class="store-badge">{{ slug }}.shiphawkr.com</span>
+    </a>
+    <ul class="navbar-nav ml-auto d-flex flex-row">
+      <li class="nav-item mr-3">
+        <a class="nav-link {% if active_page == 'dashboard' %}active{% endif %}"
+           href="/{{ slug }}/">
+          <i class="fa fa-tachometer"></i> Dashboard
+        </a>
+      </li>
+      <li class="nav-item mr-3">
+        <a class="nav-link {% if active_page == 'shipments' %}active{% endif %}"
+           href="/{{ slug }}/shipments/">
+          <i class="fa fa-truck"></i> Shipments
+        </a>
+      </li>
+      <li class="nav-item mr-3">
+        <a class="nav-link {% if active_page == 'track' %}active{% endif %}"
+           href="/{{ slug }}/track/">
+          <i class="fa fa-search"></i> Track
+        </a>
+      </li>
+      <li class="nav-item mr-3">
+        <a class="nav-link {% if active_page == 'wallet' %}active{% endif %}"
+           href="/{{ slug }}/wallet/">
+          <i class="fa fa-money"></i> Wallet
+          {% if wallet_balance is not none %}
+          <span class="badge badge-light" style="font-size:0.7rem;">{{ wallet_balance }}</span>
+          {% endif %}
+        </a>
+      </li>
+      {% if tenant_user and tenant_user.can_manage_integrations %}
+      <li class="nav-item mr-2">
+        <a class="nav-link {% if active_page == 'integrations' %}active{% endif %}"
+           href="/{{ slug }}/integrations/">
+          <i class="fa fa-plug"></i> Integrations
+        </a>
+      </li>
+      {% endif %}
+      {% if tenant_user and tenant_user.can_manage_users %}
+      <li class="nav-item dropdown mr-2">
+        <a class="nav-link dropdown-toggle {% if active_page in ['users','roles'] %}active{% endif %}"
+           href="#" id="teamMenu" data-toggle="dropdown">
+          <i class="fa fa-shield"></i> Team
+        </a>
+        <div class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item" href="/{{ slug }}/users/">
+            <i class="fa fa-user-plus"></i> Users
+          </a>
+          <a class="dropdown-item" href="/{{ slug }}/roles/">
+            <i class="fa fa-tags"></i> Roles
+          </a>
+        </div>
+      </li>
+      {% endif %}
+      {% if tenant_user and tenant_user.is_admin %}
+      <li class="nav-item dropdown mr-2">
+        <a class="nav-link dropdown-toggle {% if active_page == 'settings' %}active{% endif %}"
+           href="#" id="settingsMenu" data-toggle="dropdown">
+          <i class="fa fa-cog"></i> Settings
+        </a>
+        <div class="dropdown-menu dropdown-menu-right">
+          <h6 class="dropdown-header"><i class="fa fa-bell"></i> Notifications</h6>
+          <a class="dropdown-item" href="/{{ slug }}/settings/whatsapp/">
+            <i class="fa fa-whatsapp text-success"></i> WhatsApp Config
+          </a>
+          <a class="dropdown-item" href="/{{ slug }}/settings/email/">
+            <i class="fa fa-envelope text-primary"></i> Email Config
+          </a>
+          <div class="dropdown-divider"></div>
+          <h6 class="dropdown-header"><i class="fa fa-paint-brush"></i> Branding</h6>
+          <a class="dropdown-item" href="/{{ slug }}/settings/logo/">
+            <i class="fa fa-image text-warning"></i> Logo &amp; Branding
+          </a>
+          <div class="dropdown-divider"></div>
+          <a class="dropdown-item" href="/{{ slug }}/wallet/recharges/">
+            <i class="fa fa-history text-info"></i> Recharge History
+          </a>
+        </div>
+      </li>
+      {% endif %}
+      {% if tenant_user %}
+      <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle" href="#" id="userMenu" data-toggle="dropdown">
+          <i class="fa fa-user-circle"></i> {{ tenant_user.name }}
+        </a>
+        <div class="dropdown-menu dropdown-menu-right">
+          <span class="dropdown-item-text text-muted small">
+            {{ tenant_user.email }}<br>
+            <span class="badge badge-light">
+              {{ 'Admin' if tenant_user.is_admin else (tenant_user.role.name if tenant_user.role else 'No role') }}
+            </span>
+          </span>
+          <div class="dropdown-divider"></div>
+          <form method="POST" action="/{{ slug }}/logout/">
+            <button type="submit" class="dropdown-item text-danger">
+              <i class="fa fa-sign-out"></i> Logout
+            </button>
+          </form>
+        </div>
+      </li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <!-- ── Main content ────────────────────────────────────────────────── -->
+  <div class="container-fluid portal-content">
+    {% block content %}{% endblock %}
+  </div>
+
+  <!-- ── Footer ──────────────────────────────────────────────────────── -->
+  <div class="portal-footer">
+    <strong>{{ tenant.name }}</strong> &mdash; powered by
+    <a href="/" target="_blank">ShipHawkr</a> &nbsp;|&nbsp;
+    Plan: <strong>{{ tenant.plan | title }}</strong> &nbsp;|&nbsp;
+    <a href="mailto:{{ tenant.contact_email }}">{{ tenant.contact_email }}</a>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.4/dist/Chart.min.js"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

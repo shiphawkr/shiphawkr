@@ -1,0 +1,75 @@
+{% extends "tenant_portal_base.html" %}
+{% set active_page = "roles" %}
+
+{% block title %}{{ 'Edit Role' if editing else 'New Role' }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="max-width: 560px;">
+  <div class="mb-4">
+    <a href="/{{ slug }}/roles/" class="btn btn-outline-secondary btn-sm">
+      <i class="fa fa-arrow-left"></i> Back to Roles
+    </a>
+    <h5 class="d-inline ml-3">
+      <i class="fa fa-tag"></i>
+      {{ 'Edit: ' + editing.name if editing else 'New Role' }}
+    </h5>
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }} py-2">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="card shadow-sm">
+    <div class="card-body">
+      <form method="POST">
+        <div class="form-group">
+          <label><i class="fa fa-tag"></i> Role Name *</label>
+          <input type="text" name="name"
+                 class="form-control {% if errors.name %}is-invalid{% endif %}"
+                 value="{{ editing.name if editing else '' }}"
+                 placeholder="e.g. Manager, Viewer, Support"
+                 required/>
+          {% if errors.name %}<div class="invalid-feedback">{{ errors.name }}</div>{% endif %}
+        </div>
+
+        <hr/>
+        <p class="text-muted mb-3"><strong>Permissions</strong> — what team members with this role can do:</p>
+
+        {% macro perm_switch(field, label, desc, default) %}
+        <div class="form-group">
+          <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input" id="{{ field }}"
+                   name="{{ field }}" value="1"
+                   {% if editing and editing|attr(field) %}checked
+                   {% elif not editing and default %}checked{% endif %}/>
+            <label class="custom-control-label" for="{{ field }}">
+              {{ label }}
+              <small class="text-muted d-block">{{ desc }}</small>
+            </label>
+          </div>
+        </div>
+        {% endmacro %}
+
+        {{ perm_switch("can_view_shipments", "View Shipments",
+           "Browse shipment list and details.", true) }}
+        {{ perm_switch("can_track",          "Track Packages",
+           "Use the AWB tracking tool.", true) }}
+        {{ perm_switch("can_manage_users",   "Manage Team Users",
+           "Create, edit and deactivate team members.", false) }}
+        {{ perm_switch("can_manage_roles",   "Manage Roles",
+           "Create, edit and delete roles.", false) }}
+        {{ perm_switch("can_manage_integrations", "Manage Integrations",
+           "Configure courier APIs and marketplace channel connections.", false) }}
+
+        <hr/>
+        <button type="submit" class="btn btn-primary">
+          <i class="fa fa-save"></i> {{ 'Update Role' if editing else 'Create Role' }}
+        </button>
+        <a href="/{{ slug }}/roles/" class="btn btn-outline-secondary ml-2">Cancel</a>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

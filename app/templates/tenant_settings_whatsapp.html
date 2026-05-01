@@ -1,0 +1,161 @@
+{% extends "tenant_portal_base.html" %}
+
+{% block title %}WhatsApp Settings — {{ tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="container portal-content">
+
+  <!-- Settings nav tabs -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="fa fa-cog"></i> Settings</h4>
+  </div>
+
+  <ul class="nav nav-tabs mb-4">
+    <li class="nav-item">
+      <a class="nav-link active" href="/{{ slug }}/settings/whatsapp/">
+        <i class="fa fa-whatsapp text-success"></i> WhatsApp
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" href="/{{ slug }}/settings/email/">
+        <i class="fa fa-envelope text-primary"></i> Email
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" href="/{{ slug }}/settings/logo/">
+        <i class="fa fa-image text-warning"></i> Logo &amp; Branding
+      </a>
+    </li>
+  </ul>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+    <div class="alert alert-{{ cat }} alert-dismissible fade show">
+      {{ msg }}<button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+    </div>
+    {% endfor %}
+  {% endwith %}
+
+  <div class="row">
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0" style="border-radius:14px;">
+        <div class="card-header bg-white border-bottom">
+          <strong><i class="fa fa-whatsapp text-success"></i> WhatsApp Business API</strong>
+        </div>
+        <div class="card-body">
+          <form method="POST">
+            <!-- Enable toggle -->
+            <div class="form-group">
+              <div class="custom-control custom-switch">
+                <input type="checkbox" class="custom-control-input" id="wa_enabled"
+                  name="wa_enabled" value="1" {{ 'checked' if cfg and cfg.wa_enabled else '' }}>
+                <label class="custom-control-label font-weight-bold" for="wa_enabled">
+                  Enable WhatsApp Notifications
+                </label>
+              </div>
+              <small class="text-muted">Send automatic WhatsApp messages to consignees on shipment updates.</small>
+            </div>
+
+            <hr>
+
+            <!-- API Token -->
+            <div class="form-group">
+              <label class="font-weight-semibold">API Token <span class="text-danger">*</span></label>
+              <input type="password" class="form-control" name="wa_api_token"
+                value="{{ cfg.wa_api_token if cfg and cfg.wa_api_token else '' }}"
+                placeholder="Bearer token from Meta / WhatsApp Business Platform">
+              <small class="text-muted">
+                Get this from
+                <a href="https://developers.facebook.com/apps/" target="_blank">Meta for Developers</a>
+                → App → WhatsApp → API Setup.
+              </small>
+            </div>
+
+            <!-- Phone Number ID -->
+            <div class="form-group">
+              <label class="font-weight-semibold">Phone Number ID</label>
+              <input type="text" class="form-control" name="wa_phone_from"
+                value="{{ cfg.wa_phone_from if cfg and cfg.wa_phone_from else '' }}"
+                placeholder="e.g. 123456789012345">
+              <small class="text-muted">Found in Meta Business Manager → WhatsApp → Phone Numbers.</small>
+            </div>
+
+            <!-- Custom API URL (optional override) -->
+            <div class="form-group">
+              <label class="font-weight-semibold">Custom API URL <span class="text-muted">(optional)</span></label>
+              <input type="url" class="form-control" name="wa_api_url"
+                value="{{ cfg.wa_api_url if cfg and cfg.wa_api_url else '' }}"
+                placeholder="Leave blank to use default Meta Cloud API">
+            </div>
+
+            <!-- Template name -->
+            <div class="form-group">
+              <label class="font-weight-semibold">Message Template Name <span class="text-muted">(optional)</span></label>
+              <input type="text" class="form-control" name="wa_template"
+                value="{{ cfg.wa_template if cfg and cfg.wa_template else '' }}"
+                placeholder="e.g. shipment_update (leave blank for plain text)">
+            </div>
+
+            <hr>
+
+            <!-- Notification triggers -->
+            <h6 class="font-weight-bold mb-3"><i class="fa fa-bell"></i> Notify on these events</h6>
+            <div class="row">
+              {% set triggers = [
+                ('notify_booked', 'Shipment Booked', 'fa-bookmark', cfg.notify_booked if cfg else False),
+                ('notify_picked_up', 'Picked Up', 'fa-hand-grab-o', cfg.notify_picked_up if cfg else False),
+                ('notify_in_transit', 'In Transit', 'fa-exchange', cfg.notify_in_transit if cfg else False),
+                ('notify_out_for_delivery', 'Out for Delivery', 'fa-motorcycle', cfg.notify_out_for_delivery if cfg else True),
+                ('notify_delivered', 'Delivered', 'fa-check-circle', cfg.notify_delivered if cfg else True),
+                ('notify_exception', 'Exception / Issue', 'fa-exclamation-triangle', cfg.notify_exception if cfg else True),
+              ] %}
+              {% for fname, label, icon, checked in triggers %}
+              <div class="col-sm-6 mb-2">
+                <div class="custom-control custom-checkbox">
+                  <input type="checkbox" class="custom-control-input" id="{{ fname }}"
+                    name="{{ fname }}" value="1" {{ 'checked' if checked else '' }}>
+                  <label class="custom-control-label" for="{{ fname }}">
+                    <i class="fa {{ icon }}"></i> {{ label }}
+                  </label>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+
+            <div class="mt-4">
+              <button type="submit" class="btn btn-success btn-lg">
+                <i class="fa fa-save"></i> Save WhatsApp Settings
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Help card -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm" style="border-radius:14px;background:#f0f7ff;">
+        <div class="card-body">
+          <h6 class="font-weight-bold"><i class="fa fa-info-circle text-primary"></i> Setup Guide</h6>
+          <ol class="pl-3 text-muted small mb-0">
+            <li class="mb-2">Create a <a href="https://business.facebook.com/" target="_blank">Meta Business account</a> and create an App.</li>
+            <li class="mb-2">Add the <strong>WhatsApp</strong> product to your app.</li>
+            <li class="mb-2">Copy the <strong>Phone Number ID</strong> from WhatsApp → API Setup.</li>
+            <li class="mb-2">Generate a <strong>Permanent Access Token</strong> from System Users.</li>
+            <li class="mb-2">Paste the token above and save.</li>
+            <li>Consignee phone numbers must be registered WhatsApp numbers.</li>
+          </ol>
+          <hr>
+          <h6 class="font-weight-bold mt-3"><i class="fa fa-lightbulb-o text-warning"></i> Test the API</h6>
+          <p class="text-muted small mb-0">
+            Use Meta's Graph API Explorer to send a test message before enabling here.
+            URL format:<br>
+            <code style="font-size:0.75rem;">https://graph.facebook.com/v18.0/{PHONE_ID}/messages</code>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

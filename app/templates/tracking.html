@@ -1,0 +1,148 @@
+{% extends "appbuilder/base.html" %}
+
+{% block head_css %}
+{{ super() }}
+<style>
+  .track-hero {
+    background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+    color: #fff; border-radius: 12px; padding: 32px; margin-bottom: 28px;
+  }
+  .track-hero input { border-radius: 8px; font-size: 1.1rem; }
+  .timeline { position: relative; padding-left: 30px; }
+  .timeline::before {
+    content: ''; position: absolute; left: 9px; top: 0; bottom: 0;
+    width: 2px; background: #dee2e6;
+  }
+  .timeline-item { position: relative; margin-bottom: 24px; }
+  .timeline-dot {
+    position: absolute; left: -25px; top: 4px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #1a73e8; border: 3px solid #fff;
+    box-shadow: 0 0 0 2px #1a73e8;
+  }
+  .timeline-dot.delivered { background: #28a745; box-shadow: 0 0 0 2px #28a745; }
+  .timeline-dot.exception { background: #dc3545; box-shadow: 0 0 0 2px #dc3545; }
+  .timeline-dot.ood       { background: #fd7e14; box-shadow: 0 0 0 2px #fd7e14; }
+  .status-pill {
+    display: inline-block; padding: 4px 14px; border-radius: 20px;
+    font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .pill-DELIVERED        { background:#d4edda; color:#155724; }
+  .pill-IN_TRANSIT       { background:#cce5ff; color:#004085; }
+  .pill-OUT_FOR_DELIVERY { background:#fff3cd; color:#856404; }
+  .pill-BOOKED           { background:#e2e3e5; color:#383d41; }
+  .pill-EXCEPTION        { background:#f8d7da; color:#721c24; }
+  .pill-PICKED_UP        { background:#d1ecf1; color:#0c5460; }
+  .pill-RETURNED         { background:#ffeeba; color:#856404; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width:860px">
+
+  <!-- Search hero -->
+  <div class="track-hero">
+    <h3>
+      {% if current_tenant %}
+        <i class="fa fa-search"></i> Track Your {{ current_tenant.name }} Shipment
+      {% else %}
+        <i class="fa fa-search"></i> Track Your Shipment
+      {% endif %}
+    </h3>
+    <p class="mb-3">Enter your AWB / Tracking Number to get real-time updates.</p>
+    <form method="GET" action="/track/">
+      <div class="input-group">
+        <input
+          type="text"
+          name="awb"
+          class="form-control"
+          placeholder="e.g. AWB123456789"
+          value="{{ awb or '' }}"
+          required
+        />
+        <div class="input-group-append">
+          <button class="btn btn-light font-weight-bold" type="submit">
+            <i class="fa fa-arrow-right"></i> Track
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  {% if awb and not shipment %}
+    <div class="alert alert-warning">
+      <i class="fa fa-exclamation-circle"></i>
+      No shipment found for AWB <strong>{{ awb }}</strong>. Please check the number and try again.
+    </div>
+  {% endif %}
+
+  {% if shipment %}
+  <!-- Shipment summary card -->
+  <div class="card mb-4 shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <strong><i class="fa fa-truck"></i> AWB: {{ shipment.awb_number }}</strong>
+      <span class="status-pill pill-{{ shipment.status.value | upper }}">
+        {{ shipment.status.value | replace('_', ' ') | title }}
+      </span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="col-sm-6">
+          <p><strong>Carrier:</strong> {{ shipment.carrier.name if shipment.carrier else '—' }}</p>
+          <p><strong>Order:</strong>
+            {% if shipment.order %}{{ shipment.order.order_number }}{% else %}—{% endif %}
+          </p>
+          <p><strong>Customer:</strong>
+            {% if shipment.order and shipment.order.customer %}
+              {{ shipment.order.customer.name }}
+            {% else %}—{% endif %}
+          </p>
+        </div>
+        <div class="col-sm-6">
+          <p><strong>Origin:</strong> {{ shipment.origin_city or '—' }}</p>
+          <p><strong>Destination:</strong> {{ shipment.destination_city or '—' }}</p>
+          <p><strong>Expected Delivery:</strong>
+            {% if shipment.estimated_delivery %}
+              {{ shipment.estimated_delivery.strftime('%d %b %Y') }}
+            {% else %}—{% endif %}
+          </p>
+          {% if shipment.actual_delivery %}
+          <p class="text-success"><strong>Delivered On:</strong>
+            {{ shipment.actual_delivery.strftime('%d %b %Y, %I:%M %p') }}
+          </p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tracking timeline -->
+  <h5 class="mb-3"><i class="fa fa-map-marker"></i> Tracking History</h5>
+  <div class="timeline">
+    {% for cp in shipment.checkpoints %}
+    {% set dot_cls = 'delivered' if cp.status_code == 'DELIVERED' else ('exception' if cp.status_code == 'EXCEPTION' else ('ood' if cp.status_code == 'OUT_FOR_DELIVERY' else '')) %}
+    <div class="timeline-item">
+      <div class="timeline-dot {{ dot_cls }}"></div>
+      <div class="card shadow-sm">
+        <div class="card-body py-2 px-3">
+          <div class="d-flex justify-content-between">
+            <strong>{{ cp.status_code | replace('_', ' ') | title }}</strong>
+            <small class="text-muted">
+              {{ cp.event_time.strftime('%d %b %Y, %I:%M %p') if cp.event_time else '' }}
+            </small>
+          </div>
+          <div>{{ cp.description }}</div>
+          {% if cp.location %}
+          <small class="text-muted"><i class="fa fa-map-pin"></i> {{ cp.location }}</small>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <p class="text-muted">No tracking events recorded yet.</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
